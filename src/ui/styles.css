@@ -86,3 +86,69 @@ dialog::backdrop { background: rgb(20 33 61 / 0.55); }
 dialog form { display: grid; gap: 0.75rem; }
 dialog pre { background: var(--platform); padding: 0.6rem; max-height: 10rem; overflow: auto; white-space: pre-wrap; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
+
+/* Plano: cada etapa é uma estação, e a cor do trilho diz como o SQLite chegou lá */
+.plan { grid-area: plan; min-width: 0; padding: 1rem 1.25rem; }
+.plan-body { display: grid; gap: 1rem; margin-top: 0.75rem; }
+.empty { color: var(--ink-soft); }
+.route { --stop: 30px; --rail: 8px; }
+.route li, .explanation { --line: var(--other); }
+[data-kind='scan'] { --line: var(--scan) !important; }
+[data-kind='scan-index'] { --line: var(--scan-index) !important; }
+[data-kind='search'] { --line: var(--search) !important; }
+[data-kind='covering'] { --line: var(--covering) !important; }
+[data-kind='temp-btree'] { --line: var(--temp-btree) !important; }
+[data-kind='subquery'] { --line: var(--subquery) !important; }
+.route li { position: relative; padding-bottom: 0.5rem; }
+.route li::before {
+  content: ''; position: absolute; background: var(--line); width: var(--rail);
+  left: calc((var(--stop) - var(--rail)) / 2); top: 1.4rem; bottom: -1.4rem;
+}
+.station {
+  position: relative; display: grid; grid-template-columns: var(--stop) minmax(0, 1fr); gap: 0.75rem; align-items: start;
+  width: 100%; border: 0; background: none; padding: 0.45rem 0.5rem 0.45rem 0; text-align: left; border-radius: 4px;
+}
+.station:hover:not(:disabled) { background: none; }
+.station[data-active] .station-name { background: var(--platform); }
+.stop {
+  display: grid; place-items: center; width: var(--stop); height: var(--stop); border-radius: 50%;
+  background: var(--paper); border: 3px solid var(--line);
+}
+.stop svg { width: 16px; height: 16px; fill: none; stroke: var(--line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.station-name { padding: 0.15rem 0.5rem; border-radius: 4px; }
+.station-name b { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.station-name code { display: block; color: var(--ink-soft); overflow-wrap: anywhere; }
+.flag { background: var(--scan); color: #fff; font-size: 0.8rem; font-weight: 600; padding: 0 0.45rem; border-radius: 3px; }
+/* Ramal: sai do trilho do pai e curva até a primeira estação filha */
+.route .route { margin-left: calc(var(--stop) + 0.4rem); }
+.route .route > li:first-child::after {
+  content: ''; position: absolute; top: -0.7rem; height: 2.1rem; width: calc(var(--stop) + 0.4rem);
+  left: calc((var(--stop) + var(--rail)) / 2 * -1 - 0.4rem + var(--rail) / 2); border: solid var(--subquery); border-width: 0 0 var(--rail) 0;
+  border-bottom-left-radius: 14px; z-index: 0;
+}
+.route .route > li:last-child::before { bottom: auto; height: 0; }
+.route .stop { z-index: 1; }
+.terminus { position: relative; margin-left: 3px; padding: 0.3rem 0.8rem; background: var(--ink); color: #fff; border-radius: 4px; width: fit-content; }
+.sides .route > li:last-child::before { bottom: auto; height: 0; }
+.explanation { border-top: 4px solid var(--line); background: var(--platform); padding: 0.75rem; margin-top: 0.9rem; min-height: 9.5rem; }
+.explanation h3 { color: var(--line); }
+.original { margin-top: 0.5rem; font-size: 0.9rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.alerts { display: grid; gap: 0.5rem; }
+.alert { border-left: 4px solid var(--temp-btree); background: #fff4d6; padding: 0.6rem 0.75rem; }
+.alert.critical { border-color: var(--scan); background: #fdecef; }
+.alert p { font-size: 0.93rem; }
+.segmented { display: flex; }
+.segmented button { border-radius: 0; }
+.segmented button:first-child { border-radius: 4px 0 0 4px; }
+.segmented button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }
+.bytecode table { font: 0.82rem/1.4 var(--mono); }
+.bytecode th { padding: 0.4rem 0.6rem; }
+.bytecode td { padding: 0.15rem 0.6rem; max-width: 14rem; }
+.comparison { display: grid; gap: 0.6rem; border: 2px solid var(--ink); border-radius: 4px; padding: 0.9rem; }
+.comparison pre { white-space: pre-wrap; color: var(--ink-soft); }
+.sides { display: grid; gap: 1rem; }
+.sides .explanation { min-height: 0; }
+
+@media (max-width: 1100px) {
+  #app { grid-template: 'top' auto 'work' auto 'plan' auto 'side' auto / minmax(0, 1fr); }
+}
