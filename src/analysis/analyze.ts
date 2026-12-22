@@ -1,6 +1,7 @@
 import { flattenPlan } from '../plan/parse';
 import type { PlanNode } from '../plan/types';
 import { nameOf, resolveTable, selectScopes, type SelectScope } from '../sql/sources';
+import { isWord, tokenize } from '../sql/tokenizer';
 
 export type AlertRule = 'large-scan' | 'sort-without-index' | 'cartesian-join';
 
@@ -40,7 +41,9 @@ function largeScans({ rowCounts }: AnalysisInput, nodes: readonly PlanNode[], sc
   });
 }
 
-function sortsWithoutIndex(nodes: readonly PlanNode[]): PlanAlert[] {
+function sortsWithoutIndex(sql: string, nodes: readonly PlanNode[]): PlanAlert[] {
+  // UNION e PARTITION BY também aparecem no plano como "FOR ORDER BY", sem o usuário ter pedido ordem.
+  if (!tokenize(sql).some((token) => isWord(token, 'ORDER'))) return [];
   return nodes
     .filter((node) => node.purpose?.includes('ORDER BY'))
     .map((node) => ({
@@ -82,5 +85,5 @@ function cartesianJoins({ plan, rowCounts }: AnalysisInput, scopes: readonly Sel
 export function analyzePlan(input: AnalysisInput): PlanAlert[] {
   const nodes = flattenPlan(input.plan);
   const scopes = selectScopes(input.sql);
-  return [...cartesianJoins(input, scopes), ...largeScans(input, nodes, scopes), ...sortsWithoutIndex(nodes)];
+  return [...cartesianJoins(input, scopes), ...largeScans(input, nodes, scopes), ...sortsWithoutIndex(input.sql, nodes)];
 }

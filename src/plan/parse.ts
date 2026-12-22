@@ -22,7 +22,7 @@ export function parseDetail(detail: string): Parsed {
   const purpose = TEMP_BTREE.exec(detail)?.[1];
   if (purpose) return { ...base, kind: 'temp-btree', purpose };
   if (SUBQUERY.test(detail)) return { ...base, kind: 'subquery' };
-  if (detail === 'SCAN CONSTANT ROW') return base;
+  if (/^SCAN (?:CONSTANT ROW$|\d+(?:-ROW| ROWS?) VALUES CLAUSE)/.test(detail)) return base;
 
   const loop = LOOP.exec(detail);
   if (!loop) return base;

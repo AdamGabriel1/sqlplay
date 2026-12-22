@@ -2,8 +2,9 @@ import { analyzePlan } from '../analysis/analyze';
 import { parsePlan } from '../plan/parse';
 import { destructiveWarning, lineAndColumn, splitStatements } from '../sql/statements';
 import type { RunResult, StatementResult, TableInfo } from '../worker/protocol';
+import { createPlanExport } from '../export/plan-json';
 import { DatabaseClient } from './client';
-import { confirmDialog, h, plural } from './dom';
+import { confirmDialog, download, h, plural } from './dom';
 import { SqlEditor, type Fragment } from './editor';
 import { addToHistory, loadHistory } from './history';
 import { renderPlan } from './plan-view';
@@ -31,6 +32,7 @@ export function startApp(root: HTMLElement): void {
   let busy = true;
   let schema: TableInfo[] = [];
   let history = loadHistory();
+  let sqliteVersion = '';
 
   const storage = h('p', { className: 'storage' }, 'Abrindo o banco…');
   const editorHost = h('div', { className: 'editor' });
@@ -47,6 +49,8 @@ export function startApp(root: HTMLElement): void {
   const schemaList = h('div', { className: 'schema' });
   const historyList = h('ol', { className: 'history' });
 
+  const exportButton = h('button', { type: 'button', hidden: true }, 'Exportar JSON');
+
   root.append(
     h('header', { className: 'top' }, h('h1', {}, 'sqlplay'), storage, resetButton),
     h(
@@ -61,7 +65,7 @@ export function startApp(root: HTMLElement): void {
       h('section', { ariaLabel: 'Consulta' }, editorHost, h('div', { className: 'toolbar' }, runButton, runAllButton, cancelButton, status)),
       output,
     ),
-    h('section', { className: 'plan', ariaLabel: 'Plano de execução' }, h('h2', {}, 'Plano de execução'), planBody),
+    h('section', { className: 'plan', ariaLabel: 'Plano de execução' }, h('div', { className: 'plan-head' }, h('h2', {}, 'Plano de execução'), exportButton), planBody),
   );
   const editor = new SqlEditor(editorHost, FIRST_QUERY, (scope) => void run(scope));
 
@@ -149,6 +153,11 @@ export function startApp(root: HTMLElement): void {
     const rowCounts = new Map(schema.flatMap((t) => (t.rowCount === null ? [] : [[t.name.toLowerCase(), t.rowCount] as const])));
     const alerts = result.plan ? analyzePlan({ plan: parsePlan(result.plan), sql: result.sql, rowCounts }) : [];
     planBody.replaceChildren(...renderPlan({ result, alerts }));
+    exportButton.hidden = !result.plan;
+    exportButton.onclick = () => {
+      const data = createPlanExport({ result, alerts, schema, sqliteVersion, now: new Date() });
+      download('plano.json', JSON.stringify(data, null, 2), 'application/json');
+    };
   }
 
   function showRun({ results, error, schema: newSchema }: RunResult, fragment: Fragment): void {
@@ -186,8 +195,9 @@ export function startApp(root: HTMLElement): void {
   setBusy(true);
   cancelButton.hidden = true;
   client.init().then(
-    ({ storage: mode, sqliteVersion, schema: tables }) => {
-      storage.textContent = `SQLite ${sqliteVersion}, ${mode === 'opfs' ? 'salvo neste navegador' : 'só na memória: some ao fechar a aba'}`;
+    ({ storage: mode, sqliteVersion: version, schema: tables }) => {
+      sqliteVersion = version;
+      storage.textContent = `SQLite ${version}, ${mode === 'opfs' ? 'salvo neste navegador' : 'só na memória: some ao fechar a aba'}`;
       setSchema(tables);
       setBusy(false);
       // O usuário pode ter apagado a tabela em uma visita anterior.

@@ -65,6 +65,8 @@ describe('parseDetail', () => {
     ['SCAN (subquery-2)', { kind: 'scan', table: '(subquery-2)' }],
     ['SCAN json_each VIRTUAL TABLE INDEX 1:', { kind: 'other', table: 'json_each' }],
     ['SCAN CONSTANT ROW', { kind: 'other', operation: null, table: null }],
+    ['SCAN 3-ROW VALUES CLAUSE', { kind: 'other', table: null }],
+    ['SCAN p LEFT-JOIN', { kind: 'scan', table: 'p' }],
     ['CORRELATED SCALAR SUBQUERY 1', { kind: 'subquery' }],
     ['CO-ROUTINE (subquery-2)', { kind: 'subquery' }],
     ['BLOOM FILTER ON p (cliente_id=?)', { kind: 'other', table: null }],
@@ -73,7 +75,7 @@ describe('parseDetail', () => {
 });
 
 it('toda etapa conhecida tem explicação, sem "null" no texto', () => {
-  const details = ['SCAN a', 'SCAN a USING INDEX i', 'SEARCH a', 'SEARCH a USING AUTOMATIC COVERING INDEX (x=?)', 'MULTI-INDEX OR', 'INDEX 1', 'MERGE (UNION)', 'LEFT', 'RIGHT', 'SETUP', 'RECURSIVE STEP', 'MATERIALIZE x', 'USE TEMP B-TREE FOR DISTINCT'];
+  const details = ['SCAN a', 'SCAN a USING INDEX i', 'SEARCH a', 'SEARCH a USING AUTOMATIC COVERING INDEX (x=?)', 'MULTI-INDEX OR', 'INDEX 1', 'MERGE (UNION)', 'LEFT', 'RIGHT', 'SETUP', 'RECURSIVE STEP', 'MATERIALIZE x', 'CREATE BLOOM FILTER', 'RIGHT-JOIN a', 'SCAN 3-ROW VALUES CLAUSE', 'USING ROWID SEARCH ON TABLE a FOR IN-OPERATOR', 'USE TEMP B-TREE FOR DISTINCT'];
   for (const detail of details) {
     const text = explainNode({ id: 1, ...parseDetail(detail), children: [] });
     expect(text, detail).not.toMatch(/null|undefined|sem explicação/);

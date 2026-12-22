@@ -32,7 +32,8 @@ describe('sort-without-index', () => {
   it('alerta quando o ORDER BY usa árvore temporária', () => {
     expect(rules('SELECT * FROM clientes ORDER BY nome')).toEqual(['sort-without-index']);
   });
-  it('não alerta com índice na ordem nem em GROUP BY', () => {
+  it('não alerta com índice na ordem, em GROUP BY nem em UNION', () => {
+    expect(rules('SELECT nome FROM clientes UNION SELECT nome FROM clientes')).toEqual([]);
     expect(rules('SELECT * FROM pedidos ORDER BY data')).toEqual([]);
     expect(rules('SELECT nome, count(*) FROM clientes GROUP BY nome')).toEqual([]);
   });

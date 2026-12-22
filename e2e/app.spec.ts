@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 const plan = (page: Page) => page.locator('.plan');
@@ -73,4 +74,20 @@ test('importa CSV e exporta o resultado', async ({ page }) => {
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Baixar CSV' }).click();
   expect((await download).suggestedFilename()).toBe('resultado.csv');
+});
+
+test('exporta o plano em JSON', async ({ page }) => {
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar JSON' }).click();
+  const data: unknown = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  expect(data).toMatchObject({ format: 'sqlplay.plan', schemaVersion: 1, tables: [{ name: 'pedidos', rowCount: 5000 }] });
+});
+
+test('não faz nenhuma chamada de rede ao executar consultas', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await write(page, 'SELECT count(*) FROM itens_pedido');
+  await page.getByRole('button', { name: 'Executar', exact: true }).click();
+  await expect(plan(page).getByText(/SCAN itens_pedido/).first()).toBeVisible();
+  expect(requests).toEqual([]);
 });

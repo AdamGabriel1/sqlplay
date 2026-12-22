@@ -14,7 +14,10 @@ export const KIND_LABELS: Record<PlanKind, string> = {
 const OTHER_EXPLANATIONS: ReadonlyArray<[RegExp, string]> = [
   [/VIRTUAL TABLE/, 'Lê uma tabela virtual (json_each, FTS e parecidas). Quem decide como percorrer é o módulo dela.'],
   [/^SCAN CONSTANT ROW/, 'Produz uma linha fixa, sem ler nenhuma tabela.'],
-  [/^BLOOM FILTER/, 'Monta um filtro rápido que descarta linhas sem par antes de procurá-las de verdade.'],
+  [/VALUES CLAUSE/, 'Produz as linhas escritas no VALUES, sem ler nenhuma tabela.'],
+  [/^RIGHT-JOIN/, 'Passada extra do RIGHT ou FULL JOIN: devolve as linhas da tabela da direita que ficaram sem par.'],
+  [/FOR IN-OPERATOR/, 'Resolve o IN consultando diretamente a tabela ou o índice, sem montar uma lista à parte.'],
+  [/BLOOM FILTER/, 'Monta um filtro rápido que descarta linhas sem par antes de procurá-las de verdade.'],
   [/^MULTI-INDEX OR/, 'Resolve cada lado do OR com o seu próprio índice e junta os resultados sem repetir linhas.'],
   [/^INDEX \d+/, 'Um dos lados do OR, resolvido separadamente.'],
   [/^COMPOUND QUERY|^MERGE/, 'Combina os resultados de vários SELECTs (UNION, INTERSECT ou EXCEPT).'],
