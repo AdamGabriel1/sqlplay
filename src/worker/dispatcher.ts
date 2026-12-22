@@ -1,3 +1,4 @@
+import { decodeCsv } from './csv';
 import { errorMessage, type Engine } from './engine';
 import type { InitRequest, InitResult, RequestEnvelope, ResponseEnvelope, ResultByType, WorkerRequest } from './protocol';
 
@@ -20,6 +21,10 @@ export function createDispatcher(open: (request: InitRequest) => Promise<OpenedE
     switch (request.type) {
       case 'run':
         return engine.run(request.sql);
+      case 'reset':
+        return { schema: engine.reset() };
+      case 'import-csv':
+        return engine.importCsv(request.file.name, decodeCsv(await request.file.arrayBuffer()));
     }
   }
 

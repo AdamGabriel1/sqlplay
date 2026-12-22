@@ -1,3 +1,4 @@
+import { closeCompletion } from '@codemirror/autocomplete';
 import { sql, SQLite } from '@codemirror/lang-sql';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { Compartment, Prec } from '@codemirror/state';
@@ -27,6 +28,7 @@ export class SqlEditor {
 
   constructor(parent: HTMLElement, doc: string, onRun: (scope: 'current' | 'all') => void) {
     const run = (scope: 'current' | 'all') => () => {
+      closeCompletion(this.view);
       onRun(scope);
       return true;
     };
@@ -72,7 +74,7 @@ export class SqlEditor {
 
   /** Acrescenta a consulta no fim e a seleciona, sem apagar o que já está escrito. */
   append(statement: string): void {
-    const existing = splitStatements(this.text).find((s) => s.text === statement);
+    const existing = splitStatements(this.text).find((s) => s.text.replace(/;$/, '') === statement);
     if (existing) return this.goTo(existing.start);
     const { length } = this.view.state.doc;
     const lastStatement = splitStatements(this.text).at(-1)?.text;

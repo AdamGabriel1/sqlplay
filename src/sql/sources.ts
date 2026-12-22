@@ -13,6 +13,14 @@ export interface SelectScope {
   links: number;
 }
 
+export const nameOf = (source: Source): string | null => source.alias ?? source.table;
+
+/** Tabela real por trás do nome mostrado no plano, que pode ser um apelido. */
+export function resolveTable(name: string, scopes: readonly SelectScope[]): string {
+  const source = scopes.flatMap((s) => s.sources).find((s) => nameOf(s)?.toLowerCase() === name.toLowerCase());
+  return source?.table ?? name;
+}
+
 const NOT_A_COLUMN = new Set(
   'AND OR NOT IN IS NULL LIKE GLOB MATCH REGEXP BETWEEN ESCAPE CASE WHEN THEN ELSE END EXISTS COLLATE NOCASE BINARY RTRIM CAST AS ISNULL NOTNULL TRUE FALSE DISTINCT FROM INTEGER REAL TEXT NUMERIC BLOB'.split(' '),
 );

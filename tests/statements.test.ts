@@ -31,6 +31,9 @@ describe('statementAt', () => {
     expect(statementAt(sql, 3)?.text).toBe('SELECT 1;');
     expect(statementAt(sql, 21)?.text).toBe('SELECT 2;');
   });
+  it('em um comentário, usa a instrução seguinte', () => {
+    expect(statementAt('-- lista\nSELECT 1;\nSELECT 2;', 0)?.text).toBe('SELECT 1;');
+  });
   it('devolve null em linha vazia', () => {
     expect(statementAt(sql, 10)).toBeNull();
   });

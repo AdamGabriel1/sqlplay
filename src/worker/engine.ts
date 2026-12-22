@@ -2,7 +2,9 @@ import type { Database, Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import type { PlanRow } from '../plan/types';
 import { splitStatements, statementKind } from '../sql/statements';
 import { tokenize } from '../sql/tokenizer';
-import type { BytecodeRow, Cell, PlanComparison, RunResult, SqlError, StatementResult, TableInfo } from './protocol';
+import { parseCsv, tableNameFromFile, uniqueName } from './csv';
+import type { BytecodeRow, Cell, ImportCsvResult, PlanComparison, RunResult, SqlError, StatementResult, TableInfo } from './protocol';
+import { seedSample } from './sample';
 
 export const MAX_ROWS = 50_000;
 const PROGRESS_OPS = 10_000;
@@ -70,6 +72,42 @@ export class Engine {
         rowCount: kind === 'table' ? this.countRows(name) : null,
       };
     });
+  }
+
+  /** Esvazia o banco e recria os dados de exemplo. */
+  reset(): TableInfo[] {
+    const { capi } = this.sqlite3;
+    if (capi.sqlite3_get_autocommit(this.db) === 0) this.db.exec('ROLLBACK');
+    // Forma documentada pelo SQLite para apagar tudo sem trocar o arquivo.
+    this.db.checkRc(capi.sqlite3_db_config(this.db, capi.SQLITE_DBCONFIG_RESET_DATABASE, 1, 0));
+    try {
+      this.db.exec('VACUUM');
+    } finally {
+      capi.sqlite3_db_config(this.db, capi.SQLITE_DBCONFIG_RESET_DATABASE, 0, 0);
+    }
+    this.plans.clear();
+    this.lastQuery = null;
+    seedSample(this.db);
+    return this.schema();
+  }
+
+  /** Cria uma tabela nova com o conteúdo do CSV: entra tudo ou nada. */
+  importCsv(filename: string, text: string): ImportCsvResult {
+    const { columns, types, rows } = parseCsv(text);
+    const existing = this.db.selectValues('SELECT lower(name) FROM sqlite_schema').map(String);
+    const table = uniqueName(tableNameFromFile(filename), new Set(existing));
+    const definition = columns.map((name, i) => `${quoteIdentifier(name)} ${types[i]}`).join(', ');
+    // SAVEPOINT em vez de BEGIN: o usuário pode ter uma transação aberta.
+    this.db.savepoint(() => {
+      this.db.exec(`CREATE TABLE ${quoteIdentifier(table)} (${definition})`);
+      const stmt = this.db.prepare(`INSERT INTO ${quoteIdentifier(table)} VALUES (${columns.map(() => '?').join(', ')})`);
+      try {
+        for (const row of rows) stmt.bind(row).stepReset();
+      } finally {
+        stmt.finalize();
+      }
+    });
+    return { table, rowCount: rows.length, schema: this.schema() };
   }
 
   private columnsOf(table: string): TableInfo['columns'] {
@@ -169,11 +207,6 @@ export class Engine {
     this.lastQuery = recorded;
     if (!previous || samePlan(previous.plan, plan)) return null;
     return { reason: 'rerun', sql, before: previous.plan, after: plan };
-  }
-
-  protected forgetPlans(): void {
-    this.plans.clear();
-    this.lastQuery = null;
   }
 
   /** null se o SQLite recusar o EXPLAIN; nesse caso a execução normal mostra o erro com a posição certa. */

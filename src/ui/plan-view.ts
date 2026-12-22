@@ -127,6 +127,8 @@ export function renderPlan({ result, alerts }: PlanViewModel): HTMLElement[] {
   }
   if (result.plan.length === 0) return [h('p', { className: 'empty' }, 'O SQLite não precisou percorrer nenhuma tabela.')];
 
+  // A mesma tabela pode ser varrida em várias etapas: um aviso basta, e cada etapa fica marcada.
+  const uniqueAlerts = alerts.filter((a, i) => alerts.findIndex((b) => b.title === a.title) === i);
   const tree = h(
     'div',
     {},
@@ -148,7 +150,7 @@ export function renderPlan({ result, alerts }: PlanViewModel): HTMLElement[] {
 
   return [
     ...comparison,
-    ...(alerts.length ? [h('ul', { className: 'alerts', ariaLabel: 'Alertas' }, ...alerts.map(renderAlert))] : []),
+    ...(alerts.length ? [h('ul', { className: 'alerts', ariaLabel: 'Alertas' }, ...uniqueAlerts.map(renderAlert))] : []),
     h('div', { className: 'segmented', role: 'group', ariaLabel: 'Forma de ver o plano' }, treeButton, bytecodeButton),
     tree,
     bytecode,

@@ -79,7 +79,14 @@ export interface RunRequest {
   type: 'run';
   sql: string;
 }
-export type WorkerRequest = InitRequest | RunRequest;
+export interface ResetRequest {
+  type: 'reset';
+}
+export interface ImportCsvRequest {
+  type: 'import-csv';
+  file: File;
+}
+export type WorkerRequest = InitRequest | RunRequest | ResetRequest | ImportCsvRequest;
 
 export interface InitResult {
   storage: StorageMode;
@@ -92,11 +99,21 @@ export interface RunResult {
   /** null quando nada pode ter mudado no banco. */
   schema: TableInfo[] | null;
 }
+export interface ResetResult {
+  schema: TableInfo[];
+}
+export interface ImportCsvResult {
+  table: string;
+  rowCount: number;
+  schema: TableInfo[];
+}
 
 /** Resposta de cada tipo de requisição. */
 export interface ResultByType {
   init: InitResult;
   run: RunResult;
+  reset: ResetResult;
+  'import-csv': ImportCsvResult;
 }
 
 export type RequestEnvelope = { id: number; request: WorkerRequest };

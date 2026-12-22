@@ -1,6 +1,6 @@
 import { flattenPlan } from '../plan/parse';
 import type { PlanNode } from '../plan/types';
-import { selectScopes, type SelectScope, type Source } from '../sql/sources';
+import { nameOf, resolveTable, selectScopes, type SelectScope } from '../sql/sources';
 
 export type AlertRule = 'large-scan' | 'sort-without-index' | 'cartesian-join';
 
@@ -24,14 +24,6 @@ export interface AnalysisInput {
 export const LARGE_TABLE_ROWS = 1000;
 
 const format = (n: number): string => n.toLocaleString('pt-BR');
-const nameOf = (source: Source): string | null => source.alias ?? source.table;
-
-/** Tabela real por trás do nome mostrado no plano, que pode ser um apelido. */
-function resolveTable(name: string, scopes: readonly SelectScope[]): string {
-  const source = scopes.flatMap((s) => s.sources).find((s) => nameOf(s)?.toLowerCase() === name.toLowerCase());
-  return source?.table ?? name;
-}
-
 function largeScans({ rowCounts }: AnalysisInput, nodes: readonly PlanNode[], scopes: readonly SelectScope[]): PlanAlert[] {
   return nodes.flatMap((node): PlanAlert[] => {
     if (node.kind !== 'scan' || !node.table) return [];

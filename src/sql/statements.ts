@@ -38,13 +38,19 @@ export function splitStatements(sql: string): Statement[] {
   return result;
 }
 
-/** Instrução sob o cursor. Vale também com o cursor na mesma linha, depois do ponto e vírgula. */
+/**
+ * Instrução sob o cursor. Vale também na mesma linha, depois do ponto e vírgula, e em um
+ * comentário, que se refere à instrução seguinte. Em linha vazia, devolve null.
+ */
 export function statementAt(sql: string, cursor: number): Statement | null {
   const statements = splitStatements(sql);
   const inside = statements.find((s) => cursor >= s.start && cursor <= s.end);
   if (inside) return inside;
   const before = statements.findLast((s) => s.end < cursor);
-  return before && !sql.slice(before.end, cursor).includes('\n') ? before : null;
+  if (before && !sql.slice(before.end, cursor).includes('\n')) return before;
+  const lineEnd = sql.indexOf('\n', cursor);
+  const line = sql.slice(sql.lastIndexOf('\n', cursor - 1) + 1, lineEnd < 0 ? undefined : lineEnd);
+  return line.trim() ? (statements.find((s) => s.start > cursor) ?? null) : null;
 }
 
 export type StatementKind = 'query' | 'index-ddl' | 'other';
