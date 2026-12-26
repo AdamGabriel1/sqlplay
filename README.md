@@ -180,3 +180,7 @@ Os pacotes auxiliares do CodeMirror já vêm com `codemirror`; estão declarados
 - **VFS `opfs`, e não `opfs-sahpool`.** O primeiro permite duas abas no mesmo banco; o segundo é mais rápido, mas exclusivo de uma conexão.
 - **Detecção de OPFS por `sqlite3.oo1.OpfsDb`.** Na versão 3.55 a propriedade `sqlite3.opfs` é removida ao fim da inicialização, então a checagem `'opfs' in sqlite3` dá sempre falso.
 - **Sem plano para `PRAGMA`.** Alguns têm efeito já na compilação, e nem o `EXPLAIN` seria inofensivo.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).
